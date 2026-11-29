@@ -3,13 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>cText Editor</title>
+  <title>cText Editor — 中國哲學書電子化計劃（ctext）校對與標注編輯器</title>
+  <meta name="description" content="在瀏覽器中校對、標注中國哲學書電子化計劃（ctext.org）維基文本：對照掃描原書逐頁校對、直排夾注版面、entity 與日期標注、圖片對照、匯出差異檢查。A browser-based editor for proofreading and marking up Chinese Text Project (cText) wiki texts." />
+  <link rel="canonical" href="https://stellarator-studio.github.io/ctext-editor/" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://stellarator-studio.github.io/ctext-editor/" />
+  <meta property="og:title" content="cText Editor — ctext 校對與標注編輯器" />
+  <meta property="og:description" content="對照掃描原書逐頁校對 ctext.org 維基文本，標注 entity 與日期，匯出前檢查差異。" />
+  <meta property="og:image" content="https://stellarator-studio.github.io/ctext-editor/apple-touch-icon.png" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta name="twitter:card" content="summary" />
 </head>
 <body>
   <div id="app"></div>
+  <noscript>
+    <h1>cText Editor：中國哲學書電子化計劃（ctext）校對與標注編輯器</h1>
+    <p>在瀏覽器中校對、標注 <a href="https://ctext.org">ctext.org</a> 維基文本。從 ctext 編輯框複製文字貼上，對照掃描原書逐頁校對，再複製回 ctext。</p>
+    <ul>
+      <li>原樣往返：未修改的文字逐字元保留匯出。</li>
+      <li>結構化編輯：標題、夾注、entity、頁界與行界標記。</li>
+      <li>校對檢視：依原書直排版面顯示，夾注排成雙行小字，並列掃描圖片。</li>
+      <li>標注：entity 字典、年號與日期（含干支紀年）標注。</li>
+      <li>檢查與匯出：頁碼、標點、夾注格式檢查，匯出時顯示差異摘要。</li>
+    </ul>
+    <p>A browser-based editor for proofreading and marking up texts for the Chinese Text Project (cText) wiki. This page needs JavaScript.</p>
+  </noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
