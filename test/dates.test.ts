@@ -52,6 +52,10 @@ describe('parseChineseDate', () => {
     ['明年春二月', { relative: 1, month: 2 }],
     ['是月', { same: 'month' }],
     ['是日', { same: 'day' }],
+    ['戊戌年', { gzYear: 35 }],
+    ['戊戌年八月', { gzYear: 35, month: 8 }],
+    ['乙卯春正月甲子', { gzYear: 52, month: 1, ganzhi: 1 }],
+    ['己未閏三月', { gzYear: 56, month: 3, leap: true }],
   ])('%s', (s, want) => expect(parseChineseDate(s)).toEqual(want));
   it('rejects other text', () => {
     for (const s of ['英吉利', '十三月', '年', '是', '月', '兩月', '甲丑', '六十年乙卯']) expect(parseChineseDate(s)).toBeNull();
@@ -69,10 +73,10 @@ describe('context', () => {
     return p;
   };
   it('follows the last date', () => {
-    expect(eraContextAt(doc, at('是年'))).toMatchObject({ entityid: '9', label: '順治', year: 18, closeness: 'block' });
+    expect(eraContextAt(doc, at('是年'))).toMatchObject({ entityid: '9', label: '順治', year: '18', closeness: 'block' });
   });
   it('a date right after an era belongs to it, without the year of another era', () => {
-    expect(eraContextAt(doc, at('元年'))).toEqual({ entityid: '7', label: '康熙', closeness: 'adjacent' });
+    expect(eraContextAt(doc, at('元年'))).toEqual({ entityid: '7', label: '康熙', closeness: 'adjacent', afterEra: true });
   });
   it('finds untagged dates and resolves relative years', () => {
     expect(findDateCandidates(doc).map((c) => [c.term, c.era?.entityid, fmt(c.attrs)])).toEqual([
@@ -107,7 +111,7 @@ describe('chronicle (本紀)', () => {
     });
   });
   it('mentions are not sure; spans of time are not dates; a 干支 after a year names the year', () => {
-    expect(got['八月']).toBe('year=41 month=8 ?'); // inside a sentence: may be another year
+    expect(got['戊戌年八月']).toBe('year=g35 month=8'); // a 干支 year, not 41
     expect(got['兩月']).toBeUndefined();
     expect(got['六十年']).toBe('year=60 ?');
     expect(got['乙卯']).toBe('year=g52');
@@ -118,6 +122,33 @@ describe('chronicle (本紀)', () => {
     acceptDates(cs.filter((c) => c.attrs).map((c) => ({ c, entityid: c.era!.entityid })))(st, (tr) => (out = st.apply(tr)));
     expect(dateDiagnostics(out.doc)).toEqual([]);
     expect(serialize(out.doc)).toContain('。<entity day="11" entityid="5" month="1" type="date" year="41">甲戌</entity>，');
+  });
+});
+
+describe('干支 years', () => {
+  const run = (src: string, dict: DictEntry[] = []) => findDateCandidates(toDoc(P(src)), dict).map((c) => [c.term, `${fmt(c.attrs)}${c.sure ? '' : ' ?'}`]);
+  const qianlong: DictEntry[] = [{ id: 'a', surface: '乾隆', variants: [], entityid: '5', type: 'era', extra: {}, source: 'manual' }];
+  it('a 干支 year with 年, or before a month, is the year; later dates follow it', () => {
+    expect(run(`${era('5', '乾隆')}戊戌年春正月甲子，命。二月，賞。明年，免。`)).toEqual([
+      ['戊戌年春正月甲子', 'year=g35 month=1 day=1'],
+      ['二月', 'year=g35 month=2'],
+      ['明年', 'year=g36'],
+    ]);
+    expect(run(`${era('5', '乾隆')}乙卯三月丙午，命。`)).toEqual([['乙卯三月丙午', 'year=g52 month=3 day=43']]);
+  });
+  it('a lone 干支 right after an era names the year, tagged or from the dictionary', () => {
+    expect(run(`${era('5', '乾隆')}戊戌，命。`)).toEqual([['戊戌', 'year=g35']]);
+    expect(run('序於乾隆戊戌冬', qianlong)).toEqual([['戊戌', 'year=g35']]);
+  });
+  it('a lone 干支 day is still a day; 六十年乙卯 keeps 60 for the dates after it', () => {
+    expect(run(`${era('5', '乾隆')}六十年乙卯。春正月甲子，命。`)).toEqual([
+      ['六十年', 'year=60'],
+      ['乙卯', 'year=g52'],
+      ['春正月甲子', 'year=60 month=1 day=1'],
+    ]);
+  });
+  it('the lint accepts 干支 years', () => {
+    expect(dateDiagnostics(toDoc(P(`${era('5', '乾隆')}${date('5', '戊戌年八月', { year: 'g35', month: 8 })}。${date('5', '甲子', { year: 'g35', month: 8, day: 1 })}，命。`)))).toEqual([]);
   });
 });
 

@@ -73,6 +73,8 @@ export function describeAttr(k: string, v: string): string {
 export interface ParsedDate {
   /** year of the era */
   year?: number;
+  /** sexagenary number of the year (戊戌年, 乙卯春正月) */
+  gzYear?: number;
   /** relative year: 0 for 是年／本年, 1 for 明年／次年 */
   relative?: number;
   month?: number;
@@ -88,13 +90,16 @@ const SEASON = '[春夏秋冬]';
 /** numerals in dates: 兩 is left out (兩年、兩月 are spans of time) */
 const DATE_NUM = '〇零一二三四五六七八九十百千有廿卅';
 const GZ = `[${STEMS}][${BRANCHES}]`;
-// groups: 1 year, 2 relative year
-const YEAR = `(?:(元|[${DATE_NUM}]+)[年載]|(是|其|今|本|此|明|次|翌|越|來)[年歲])`;
+/** a month follows (for a 干支 year written without 年: 乙卯春正月, 戊戌閏月) */
+const MONTH_AHEAD = `(?=${SEASON}?(?:閏|(?:正|臘|冬|[${DATE_NUM}]{1,3})月))`;
+// groups: 1 year, 2 干支 year (戊戌年, or 戊戌 before a month), 3 relative year
+const YEAR = `(?:(元|[${DATE_NUM}]+)[年載]|(${GZ})(?:[年歲]|${MONTH_AHEAD})|(是|其|今|本|此|明|次|翌|越|來)[年歲])`;
 // groups: 閏, month number ('' for 閏月 without a number)
 const MONTH = `(閏)?(正|臘|冬|[${DATE_NUM}]{1,3}|(?<=閏))月`;
-// groups: 1–2 year, 3–5 month and 干支 after a year, 6–8 month alone and 干支, 9 是月／是日, 10 lone 干支.
-// A 干支 right after a year alone is that year's name (六十年乙卯): a separate date.
+// groups: 1–3 year, 4–6 month and 干支 after a year, 7–9 month alone and 干支, 10 是月／是日, 11 lone 干支.
+// A lone 干支 right after a year (六十年乙卯) or an era (乾隆戊戌) is that year's name: a separate date.
 const DATE_SOURCE = `${SEASON}?(?:${YEAR}(?:${SEASON}?${MONTH}(${GZ})?)?|${MONTH}(${GZ})?)|是([月日])|(${GZ})`;
+const LONE_GZ = 11;
 const DATE_EXACT = new RegExp(`^(?:${DATE_SOURCE})$`);
 
 const REL: Record<string, number> = { 是: 0, 其: 0, 今: 0, 本: 0, 此: 0, 明: 1, 次: 1, 翌: 1, 越: 1, 來: 1 };
@@ -109,12 +114,16 @@ function parseMonth(m: string): number | null {
 
 /** Match groups of DATE_SOURCE → ParsedDate. */
 function fromGroups(g: (string | undefined)[]): ParsedDate | null {
-  const [abs, rel, leap1, mon1, gz1, leap2, mon2, gz2, same, bare] = g;
+  const [abs, gzy, rel, leap1, mon1, gz1, leap2, mon2, gz2, same, bare] = g;
   const out: ParsedDate = {};
   if (abs !== undefined) {
     const y = abs === '元' ? 1 : parseChineseNumber(abs);
     if (y === null || y < 1) return null;
     out.year = y;
+  } else if (gzy !== undefined) {
+    const y = sexagenary(gzy);
+    if (y === null) return null;
+    out.gzYear = y;
   } else if (rel !== undefined) out.relative = REL[rel];
   const mon = mon1 ?? mon2;
   if (mon) {
@@ -179,13 +188,21 @@ export interface EraContext {
   label: string;
   /** how close the last era or date is */
   closeness: Closeness;
-  /** current date of the timeline: the last date with a month, else the last date with a year */
-  year?: number;
+  /** current date of the timeline: the last date with a month, else the last date with a year.
+   *  year is an attribute value: '41', or 'g35' for a 干支 year */
+  year?: string;
   month?: string;
   day?: string;
   /** the date right before is a year alone: a 干支 after it names the year (六十年乙卯) */
   afterYear?: boolean;
+  /** the era name is right before: a 干支 after it names the year (乾隆戊戌) */
+  afterEra?: boolean;
 }
+
+const VALID_YEAR = /^(?:[1-9]\d*|g\d+)$/;
+const isYearOnly = (a: Attrs) => !!a.year && !a.month && !a.day;
+/** 41 + 1 → 42; g60 + 1 → g1 */
+const shiftYear = (y: string, by: number) => (y.startsWith('g') ? `g${((((+y.slice(1) - 1 + by) % 60) + 60) % 60) + 1}` : String(+y + by));
 
 /** Era names by entityid: tagged eras in the document, then dictionary entries of type era. */
 export function eraNames(doc: PMNode, dict: Iterable<DictEntry> = []): Map<string, string> {
@@ -229,6 +246,7 @@ class Timeline {
   ) {}
 
   add(s: Seen, clauseStart: boolean) {
+    const prev = this.last;
     this.last = s;
     if (s.type !== 'date') return;
     if (clauseStart && s.attrs.month) {
@@ -236,7 +254,10 @@ class Timeline {
       const keep = this.cur && !s.attrs.day && this.cur.attrs.year === s.attrs.year && this.cur.attrs.month === s.attrs.month;
       this.cur = keep ? { ...s, attrs: { ...this.cur!.attrs, ...s.attrs } } : s;
     }
-    if (/^\d+$/.test(s.attrs.year ?? '')) this.anyYear = s;
+    const y = s.attrs.year ?? '';
+    // 六十年乙卯: the 干支 only names the year before it, which stays the year of the timeline
+    const namesPrev = y.startsWith('g') && prev?.type === 'date' && /^\d+$/.test(prev.attrs.year ?? '') && isYearOnly(prev.attrs) && closeness(this.doc, prev.to, s.from) === 'adjacent';
+    if (VALID_YEAR.test(y) && !namesPrev) this.anyYear = s;
   }
 
   at(pos: number): EraContext | null {
@@ -247,15 +268,15 @@ class Timeline {
     // a date right after an era name belongs to it; otherwise to the era of the current date
     const id = last.type === 'era' && close === 'adjacent' ? last.entityid : (src?.entityid ?? last.entityid);
     const cur = src?.entityid === id ? src.attrs : undefined;
-    const y = Number(cur?.year);
     return {
       entityid: id,
       label: this.names.get(id) ?? (last.type === 'era' && last.entityid === id ? last.label : ''),
       closeness: close,
-      ...(Number.isInteger(y) && y > 0 ? { year: y } : {}),
+      ...(cur?.year && VALID_YEAR.test(cur.year) ? { year: cur.year } : {}),
       ...(cur?.month ? { month: cur.month } : {}),
       ...(cur?.day ? { day: cur.day } : {}),
-      ...(close === 'adjacent' && last.type === 'date' && last.attrs.year && !last.attrs.month && !last.attrs.day ? { afterYear: true } : {}),
+      ...(close === 'adjacent' && last.type === 'date' && /^\d+$/.test(last.attrs.year ?? '') && isYearOnly(last.attrs) ? { afterYear: true } : {}),
+      ...(close === 'adjacent' && last.type === 'era' ? { afterEra: true } : {}),
     };
   }
 }
@@ -302,17 +323,29 @@ export function eraContextAt(doc: PMNode, pos: number, spans = entitySpans(doc),
 
 /** Attributes (year, month, day) of a parsed date in a context; null if the year cannot be resolved. */
 export function dateAttrs(d: ParsedDate, ctx: Omit<EraContext, 'entityid' | 'label' | 'closeness'> | null): Attrs | null {
-  // a lone 干支 right after a year names that year
-  const onlyGanzhi = d.ganzhi !== undefined && d.year === undefined && d.relative === undefined && d.month === undefined && !d.leap && !d.same;
-  if (onlyGanzhi && ctx?.afterYear) return { year: `g${d.ganzhi}` };
+  // a lone 干支 right after a year (六十年乙卯) or an era (乾隆戊戌) names the year
+  const onlyGanzhi = d.ganzhi !== undefined && d.year === undefined && d.gzYear === undefined && d.relative === undefined && d.month === undefined && !d.leap && !d.same;
+  if (onlyGanzhi && (ctx?.afterYear || ctx?.afterEra)) return { year: `g${d.ganzhi}` };
+  const hasYear = d.year !== undefined || d.gzYear !== undefined || d.relative !== undefined;
   const inherits = d.month !== undefined || d.leap || d.ganzhi !== undefined || d.same !== undefined;
-  const year = d.year ?? (d.relative !== undefined ? (ctx?.year !== undefined ? ctx.year + d.relative : undefined) : inherits ? ctx?.year : undefined);
+  const year =
+    d.year !== undefined
+      ? String(d.year)
+      : d.gzYear !== undefined
+        ? `g${d.gzYear}`
+        : d.relative !== undefined
+          ? ctx?.year !== undefined
+            ? shiftYear(ctx.year, d.relative)
+            : undefined
+          : inherits
+            ? ctx?.year
+            : undefined;
   if (year === undefined) return null;
-  const out: Attrs = { year: String(year) };
+  const out: Attrs = { year };
   let month: string | undefined;
   if (d.month !== undefined) month = `${d.leap ? 'r' : ''}${d.month}`;
   else if (d.leap) month = ctx?.month && !ctx.month.startsWith('r') ? `r${ctx.month}` : undefined;
-  else if (d.year === undefined && d.relative === undefined && (d.ganzhi !== undefined || d.same)) month = ctx?.month;
+  else if (!hasYear && (d.ganzhi !== undefined || d.same)) month = ctx?.month;
   if (month !== undefined) out.month = month;
   const day = d.ganzhi !== undefined ? String(d.ganzhi) : d.same === 'day' ? ctx?.day : undefined;
   if (day !== undefined) out.day = day;
@@ -378,11 +411,8 @@ export function findDateCandidates(doc: PMNode, dict: Iterable<DictEntry> = [], 
     if (!parsed) continue;
     if (parsed.relative !== undefined && parsed.month === undefined && pr.text[end] === '月') continue; // 其年月
     const atStart = start === 0 || CLAUSE_START.test(pr.text[start - 1]);
-    if (m[10] !== undefined) {
-      // a lone 干支: at the start of a clause and before ，。朔 — or right after a year (六十年乙卯)
-      const afterDate = out.length > 0 && out[out.length - 1].end === start;
-      if (!afterDate && !(atStart && GZ_AFTER.test(pr.text[end] ?? ''))) continue;
-    }
+    const lone = m[LONE_GZ] !== undefined;
+    const afterDate = out.length > 0 && out[out.length - 1].end === start;
     const range = docRange(pr, start, end);
     const upTo = spans.findIndex((s) => s.to > range.from);
     const next = upTo < 0 ? spans.length : upTo;
@@ -394,9 +424,11 @@ export function findDateCandidates(doc: PMNode, dict: Iterable<DictEntry> = [], 
     let eraRange: { from: number; to: number } | undefined;
     const untagged = eraTerms.find(([t]) => start >= t.length && pr.text.slice(start - t.length, start) === t && ![...Array(t.length).keys()].some((k) => tagged.has(pr.pos[start - 1 - k])));
     if (untagged) {
-      era = { ...(era?.entityid === untagged[1].entityid ? era : {}), entityid: untagged[1].entityid, label: untagged[0], closeness: 'adjacent', afterYear: false };
+      era = { ...(era?.entityid === untagged[1].entityid ? era : {}), entityid: untagged[1].entityid, label: untagged[0], closeness: 'adjacent', afterYear: false, afterEra: true };
       eraRange = docRange(pr, start - untagged[0].length, start);
     }
+    // a lone 干支: at the start of a clause and before ，。朔 — or right after a year (六十年乙卯) or an era (乾隆戊戌)
+    if (lone && !afterDate && !era?.afterEra && !(atStart && GZ_AFTER.test(pr.text[end] ?? ''))) continue;
     const attrs = dateAttrs(parsed, era);
     const before = clean(pr.text.slice(Math.max(0, start - CONTEXT), start));
     const after = clean(pr.text.slice(end, end + CONTEXT));
@@ -405,7 +437,7 @@ export function findDateCandidates(doc: PMNode, dict: Iterable<DictEntry> = [], 
     // a year alone, away from its era, is often a span of years (七十年之內); a month inside
     // a sentence without its year may be in another year (命戊戌年八月舉行)
     const yearOnly = parsed.year !== undefined && parsed.month === undefined && parsed.ganzhi === undefined && !parsed.leap;
-    const noYear = parsed.year === undefined && parsed.relative === undefined && !parsed.same && !(m[10] !== undefined && era?.afterYear);
+    const noYear = parsed.year === undefined && parsed.gzYear === undefined && parsed.relative === undefined && !parsed.same && !(lone && (era?.afterYear || era?.afterEra));
     const sure = !!attrs && (yearOnly ? era?.closeness === 'adjacent' : !noYear || starts);
     out.push({ term: m[0], ...range, start, end, before, after, fingerprint, parsed, era, attrs, sure, ...(eraRange ? { eraRange } : {}) });
     if (attrs && !skip.has(fingerprint)) {
