@@ -166,7 +166,7 @@ test('dictionary keeps several terms per entity', async ({ page }) => {
   await page.locator('.entry-form input[data-field="dict-entityid"]').fill('7');
   await page.click('.entry-form button:has-text("加入字典")');
   await expect(page.locator('.dict-table tr')).toHaveCount(1);
-  await expect(page.locator('.dict-table')).toContainText('英吉利、英國');
+  await expect(page.locator('.dict-table')).toContainText('英吉利英國');
   // harvesting the tagged 英國 (same entity) adds nothing new
   await page.click('.annotate button:has-text("從文本收集")');
   await expect(page.locator('.dict-table tr')).toHaveCount(1);

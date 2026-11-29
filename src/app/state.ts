@@ -63,6 +63,8 @@ export const findBar = signal<null | { replace: boolean; seed?: string }>(null);
 export interface SourceSearch {
   text(): string;
   select(from: number, to: number): void;
+  /** scroll `pos` into view without moving the cursor */
+  reveal(pos: number): void;
   highlight(ranges: { from: number; to: number }[], current: number): void;
   replace(changes: { from: number; to: number; insert: string }[]): void;
 }
@@ -96,6 +98,8 @@ function plugins() {
       'Mod-Alt-0': setBlockLevel(0),
       'Mod-Alt-1': setBlockLevel(1),
       'Mod-Alt-2': setBlockLevel(2),
+      'Mod-Alt-3': setBlockLevel(3),
+      'Mod-Alt-4': setBlockLevel(4),
       'Mod-\\': clearFormat,
     }),
     keymap(baseKeymap),
@@ -167,6 +171,28 @@ export function jumpTo(pos: number, select: 'cursor' | 'node' = 'cursor', focus 
   }
   view.dispatch(view.state.tr.setSelection(sel).scrollIntoView());
   if (focus) view.focus();
+  revealPos(view, view.state.selection.head);
+}
+
+/**
+ * Scroll the editor so `pos` is visible. ProseMirror's tr.scrollIntoView()
+ * only scrolls when the editor has DOM focus, so jumps triggered from the find
+ * bar or the compare panel (which keep focus) need this.
+ */
+export function revealPos(v: EditorView, pos: number) {
+  let rect: { top: number; bottom: number };
+  try {
+    rect = v.coordsAtPos(Math.max(0, Math.min(pos, v.state.doc.content.size)));
+  } catch {
+    return;
+  }
+  let host: HTMLElement | null = v.dom.parentElement;
+  while (host && !(host.scrollHeight > host.clientHeight && /auto|scroll/.test(getComputedStyle(host).overflowY))) host = host.parentElement;
+  if (!host) return;
+  const box = host.getBoundingClientRect();
+  const margin = 40;
+  if (rect.top >= box.top + margin && rect.bottom <= box.bottom - margin) return;
+  host.scrollTop += rect.top - (box.top + box.height / 2);
 }
 
 export function currentText(): string {
@@ -268,6 +294,7 @@ export function selectRange(from: number, to: number) {
   const doc = view.state.doc;
   view.dispatch(view.state.tr.setSelection(TextSelection.create(doc, Math.max(0, from), Math.min(to, doc.content.size))).scrollIntoView());
   view.focus();
+  revealPos(view, view.state.selection.from);
 }
 
 // ---------------------------------------------------------------- layout (per-viewer, localStorage)

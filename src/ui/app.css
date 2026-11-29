@@ -173,14 +173,32 @@ dialog.add-chapter { width: min(720px, calc(100vw - 32px)); }
 /* fixed single-row height: selecting a marker must not shift the text (it would also break dragging) */
 .inspector { display: flex; flex-wrap: nowrap; gap: 4px 10px; align-items: center; height: 34px; padding: 2px 0; font-size: 13px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
 .inspector input { width: 7em; }
+/* entity: a summary in the row, the form in a card over the text */
+.ent-summary { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+.ent-summary.muted { display: block; text-overflow: ellipsis; }
+.ent-era { font-family: var(--serif); }
+.ent-actions { flex: none; display: flex; gap: 4px; margin-left: auto; }
+.entity-card {
+  position: absolute; z-index: 15; top: 100%; left: 8px; width: min(440px, calc(100% - 16px)); margin-top: 2px;
+  display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px; font-size: 13px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+.entity-card header strong .muted { font-weight: normal; margin-left: 4px; font-family: var(--serif); }
+.card-fields { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.card-fields input[data-field="year"] { width: 4em; }
+.card-fields input[data-field="month"], .card-fields input[data-field="day"] { width: 3em; }
+.card-fields input[data-field="entityid"] { width: 7em; }
+.card-fields select { max-width: 12em; }
 .pm-host { flex: 1; min-height: 0; overflow: auto; }
 .pm-host .ProseMirror {
   min-height: 100%; padding: 14px 18px 40vh; outline: none;
   font: 19px/2.15 var(--serif); white-space: pre-wrap; word-break: break-all;
 }
-.pm-host .ProseMirror p, .pm-host .ProseMirror h2, .pm-host .ProseMirror h3 { margin: 0 0 0.7em; }
+.pm-host .ProseMirror p, .pm-host .ProseMirror :is(h2, h3, h4, h5, h6) { margin: 0 0 0.7em; }
 .pm-host .ProseMirror h2 { font-size: 1.3em; }
 .pm-host .ProseMirror h3 { font-size: 1.15em; }
+.pm-host .ProseMirror h4 { font-size: 1.05em; }
+.pm-host .ProseMirror :is(h5, h6) { font-size: 1em; }
 .source-wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .cm-host { flex: 1; min-height: 0; overflow: auto; }
 .cm-host .cm-editor { height: 100%; font-size: 14px; }
@@ -255,10 +273,14 @@ dialog.add-chapter { width: min(720px, calc(100vw - 32px)); }
 .v-note {
   display: inline-block; font-size: 0.5em; line-height: 1; white-space: pre;
   color: var(--note-fg); vertical-align: top;
+  /* centred in the column: the line box is 1.55 big em = 3.1 note em wide, the note 2 */
+  position: relative; right: 0.55em;
   /* a light frame so adjacent notes ({{AB}}{{　}}) are not mistaken for one */
   outline: 1px solid color-mix(in srgb, var(--note-edge) 55%, transparent); outline-offset: -0.5px;
 }
 .v-nl { display: block; min-block-size: 1em; }
+/* books whose small characters are as tall as a big one: one per cell */
+.note-full .v-nl > span:not(.v-seq) { display: inline-block; inline-size: 2em; text-align: center; }
 .v-blank { outline: 1px dashed var(--space-mark); outline-offset: -1px; }
 .v-sp { background: repeating-linear-gradient(0deg, transparent 0 2px, var(--space-mark) 2px 3px) left / 1.5px 100% no-repeat; }
 .v-sp.half { background-color: color-mix(in srgb, var(--warn) 25%, transparent); }
@@ -311,6 +333,27 @@ dialog.export::backdrop { background: rgb(0 0 0 / 0.35); }
 .kwic .ctx { color: var(--muted); }
 .kwic mark { background: var(--ent-place); color: inherit; padding: 0 1px; }
 button.ok { color: var(--ok); }
+.chips { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); cursor: text; }
+.chips:focus-within { border-color: var(--accent); }
+.chips input { flex: 1; min-width: 3em; border: 0; outline: 0; padding: 2px; background: transparent; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 4px; border-radius: 10px; background: var(--ent-other); font-family: var(--serif); white-space: nowrap; }
+.chip.main { background: var(--ent-place); font-weight: 600; }
+.chip button { border: 0; background: none; padding: 0 3px; min-height: 0; line-height: 1.4; color: var(--muted); cursor: pointer; }
+.chip button:hover { color: var(--fg); }
+.chip-star { font-size: 11px; color: var(--muted); }
+.chip.main .chip-star { color: var(--accent); padding: 0 1px; }
+.chips.ro { flex: none; display: inline-flex; border: 0; padding: 0; background: none; cursor: default; }
+.chips.ro .chip { padding: 0 6px; }
+.attrs { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.attr { display: inline-block; padding: 0 5px; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.attr.type-place { background: var(--ent-place); color: var(--fg); }
+.attr.type-person { background: var(--ent-person); color: var(--fg); }
+.attr.type-date, .attr.type-era { background: var(--ent-date); color: var(--fg); }
+.attr.warn { color: var(--warn); border-color: var(--warn); }
+.date-cands .cand-list li { flex-wrap: wrap; padding: 2px 0; }
+.date-cands .kwic { flex: 1 1 100%; text-align: left; }
+.date-attrs { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; }
+.date-attrs select { font-size: 12px; max-width: 9em; }
 .entry-form { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin: 6px 0; background: var(--bg); }
 .dict-table td { padding: 3px 6px; }
 .pm-host.break-mode .ProseMirror { cursor: crosshair; }
@@ -349,3 +392,5 @@ button.ok { color: var(--ok); }
 .ct-find-cur { background: #ff9d3c; outline: 1px solid #c25e00; }
 .cm-ct-find { background: #ffe58a; color: #222; }
 .cm-ct-find-cur { background: #ff9d3c; }
+
+.app-version { font-size: 12px; font-weight: normal; color: var(--muted); font-family: ui-monospace, monospace; vertical-align: middle; }

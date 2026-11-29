@@ -72,6 +72,7 @@ test('chapters: add, switch, edit and export each one separately', async ({ page
 
   // undo history is kept per chapter while the project is open
   await page.click('.chapter-list button:has-text("卷一")');
+  await expect(page.locator('.ProseMirror')).toContainText('卷一甲乙'); // the editor remounts asynchronously
   await cursorAt(page, '甲');
   await page.keyboard.type('戊');
   await page.click('.chapter-list button:has-text("卷二")');

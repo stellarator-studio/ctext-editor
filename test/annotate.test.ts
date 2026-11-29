@@ -73,7 +73,7 @@ describe('candidates', () => {
 
   it('matches variants and copies extra attributes', () => {
     const out = apply('至暹邏國', [entry('暹羅', '491558', { variants: ['暹邏'], type: 'place', extra: { note: 'x' } })]);
-    expect(out).toBe('至<entity entityid="491558" type="place" note="x">暹邏</entity>國');
+    expect(out).toBe('至<entity entityid="491558" note="x" type="place">暹邏</entity>國');
   });
 
   it('fingerprint is stable when unrelated text changes elsewhere', () => {

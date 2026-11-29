@@ -12,11 +12,14 @@ const CLOSE: Record<string, string> = { big: '}', note: '}}', margin: '}}}', inv
 
 const yAttr = (y: unknown) => (y == null || y === '' ? '' : ` y="${y}"`);
 
+/** Attributes in alphabetical order, as cText writes them (day entityid month type year). */
 function genEntityOpen(m: Mark): string {
-  const extra = Object.entries(m.attrs.extra as Record<string, string>)
-    .map(([k, v]) => ` ${k}="${v}"`)
+  const attrs: Record<string, string> = { ...(m.attrs.extra as Record<string, string>), entityid: m.attrs.entityid, type: m.attrs.type };
+  const out = Object.keys(attrs)
+    .sort()
+    .map((k) => ` ${k}="${attrs[k]}"`)
     .join('');
-  return `<entity entityid="${m.attrs.entityid}" type="${m.attrs.type}"${extra}>`;
+  return `<entity${out}>`;
 }
 
 function openMark(m: Mark): string {

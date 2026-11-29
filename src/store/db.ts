@@ -32,6 +32,11 @@ export interface Project {
   chapters: string[];
   /** annotation candidates the user rejected (fingerprints, see core/annotate); shared by all chapters */
   rejected?: string[];
+  /**
+   * height of a small character of a double-line note in the page view:
+   * 'half' (two per big character cell, most books) or 'full' (one per cell)
+   */
+  noteCell?: 'half' | 'full';
 }
 
 /** Projects saved before chapters existed (database v2) held one text directly. */

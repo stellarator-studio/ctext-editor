@@ -6,7 +6,7 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Page, Seg } from '../core/pageIndex';
 import { signal } from '@preact/signals';
-import { compareTextWidth, currentPage, cursorPos, getView, jumpTo, mappings, pages, showSeq, sideTab } from '../app/state';
+import { compareTextWidth, currentPage, cursorPos, getView, jumpTo, mappings, pages, project, showSeq, sideTab, updateProject } from '../app/state';
 import { textRuns, stripPunct } from '../core/punct';
 import { columnCells, isSpace, layoutPage, noteLength, spaceRuns, type ColumnItem, type NoteCell } from '../core/columnLayout';
 import { PROOF_LABEL, proofStatus, setProofread } from '../app/proofread';
@@ -97,7 +97,7 @@ function NoteLine({ cells }: { cells: NoteCell[] }) {
   );
 }
 
-function Column({ items }: { items: ColumnItem[] }) {
+function Column({ items, full }: { items: ColumnItem[]; full: boolean }) {
   return (
     <>
       {items.map((it, i) => {
@@ -106,7 +106,7 @@ function Column({ items }: { items: ColumnItem[] }) {
           const [a, b] = [len(it.lines[0]), len(it.lines[1])];
           const how = it.explicit ? '（夾注內的 scanbreak 分行）' : '';
           return (
-            <span key={i} class={`v-note ${it.explicit ? 'split' : ''}`} style={{ height: `${Math.max(noteLength(it), 1)}em` }} title={`夾注 ${it.cells} 字格：第一行 ${a}、第二行 ${b}${how}`}>
+            <span key={i} class={`v-note ${it.explicit ? 'split' : ''}`} style={{ height: `${Math.max(noteLength(it), 1) * (full ? 2 : 1)}em` }} title={`夾注 ${it.cells} 字格：第一行 ${a}、第二行 ${b}${how}`}>
               <NoteLine cells={it.lines[0]} />
               <NoteLine cells={it.lines[1]} />
             </span>
@@ -171,6 +171,7 @@ function runCmd(c: ReturnType<typeof setLineY>) {
 
 export function PageText({ page }: { page: Page }) {
   const keep = showPunct.value;
+  const full = project.value?.noteCell === 'full';
   const cols = pageColumns(page, keep);
   const height = Math.max(10, ...cols.map((c) => c.y + columnCells(c.items))) + 1;
   const curLine = cursorLine(page, cursorPos.value);
@@ -185,7 +186,7 @@ export function PageText({ page }: { page: Page }) {
   };
   return (
     <div
-      class={`vpage ${showSeq.value ? '' : 'hide-seq'}`}
+      class={`vpage ${showSeq.value ? '' : 'hide-seq'} ${full ? 'note-full' : ''}`}
       // explicit size: an auto-sized vertical box is not re-measured reliably when the page changes
       style={{ height: `${height}em`, width: `calc(${cols.length} * (1.55em + 3px) + 0.8em)` }}
       tabIndex={0}
@@ -206,7 +207,7 @@ export function PageText({ page }: { page: Page }) {
     >
       {cols.map((c, i) => (
         <div key={i} class={`vcol ${i === curCol ? 'cur' : ''}`} style={{ paddingInlineStart: `${c.y}em` }}>
-          <Column items={c.items} />
+          <Column items={c.items} full={full} />
         </div>
       ))}
     </div>
@@ -357,6 +358,9 @@ export function ComparePanel() {
         </button>
         {real && <span class="muted small">file {page.file}</span>}
         <span class="grow" />
+        <label class="check small" title="夾注小字的高度：多數書一格（一個大字的高度）排兩個小字；少數書一格只排一個小字。設定存在專案中，各章節共用">
+          <input type="checkbox" id="noteFull" checked={project.value?.noteCell === 'full'} onChange={(e) => updateProject({ noteCell: (e.target as HTMLInputElement).checked ? 'full' : 'half' })} /> 夾注一字一格
+        </label>
         <label class="check small" title="標點是電子化時加的，原書沒有；預設隱藏以便和影像逐字對照">
           <input type="checkbox" id="showPunct" checked={showPunct.value} onChange={(e) => (showPunct.value = (e.target as HTMLInputElement).checked)} /> 標點
         </label>

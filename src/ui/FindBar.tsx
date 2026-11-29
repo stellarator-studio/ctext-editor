@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { TextSelection } from 'prosemirror-state';
-import { editorTick, findBar, getView, mode, sourceSearch, sourceTick } from '../app/state';
+import { editorTick, findBar, getView, mode, revealPos, sourceSearch, sourceTick } from '../app/state';
 import { compile, expandReplacement, findAll, MAX_MATCHES, type SearchQuery } from '../core/search';
 import { findInDoc, replaceMatches, searchKey, type DocMatch } from '../editor/search';
 
@@ -63,7 +63,12 @@ export function FindBar() {
     if (wysiwyg) {
       const v = getView();
       v?.dispatch(v.state.tr.setMeta(searchKey, { matches, current: idx }).setMeta('addToHistory', false));
-    } else src?.highlight(matches, idx);
+      // follow the current match while typing (without moving the cursor)
+      if (v && matches[idx]) revealPos(v, matches[idx].from);
+    } else {
+      src?.highlight(matches, idx);
+      if (matches[idx]) src?.reveal(matches[idx].from);
+    }
   }, [matches, idx]);
   // clear highlights when closed
   useEffect(
@@ -81,7 +86,9 @@ export function FindBar() {
     setCur(i);
     if (wysiwyg) {
       const v = getView();
-      v?.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, m.from, m.to)).scrollIntoView());
+      if (!v) return;
+      v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, m.from, m.to)).scrollIntoView());
+      revealPos(v, m.from);
     } else src?.select(m.from, m.to);
   };
   const step = (d: 1 | -1) => matches.length && show((idx + d + matches.length) % matches.length);

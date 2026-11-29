@@ -91,9 +91,10 @@ test('add a dictionary entry manually from the editor selection', async ({ page 
       }
     }
   });
-  await page.locator('.inspector input[data-field="entityid"]').fill('491558');
-  await page.click('.inspector button:has-text("加入字典")');
-  await expect(page.locator('.popover input[data-field="surface"]')).toHaveValue('暹羅');
+  await page.click('.inspector button:has-text("標註 entity")');
+  await page.locator('.entity-card input[data-field="entityid"]').fill('491558');
+  await page.click('.entity-card button:has-text("加入字典")');
+  await expect(page.locator('.popover .chip.main')).toContainText('暹羅');
   await page.click('.popover button:has-text("加入字典")');
   await expect(page.locator('.tabs button[aria-selected="true"]')).toHaveText('標註');
   await expect(page.locator('#candCount')).toContainText('1 個候選');

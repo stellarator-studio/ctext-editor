@@ -117,8 +117,16 @@ export async function projectFile(p: Project): Promise<Blob> {
   return new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
 }
 
+/** 嘉定縣志_20261129-153012.ctext-project.json (local time; characters not allowed in file names replaced) */
+export function projectFileName(title: string, at = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}`;
+  const safe = title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim() || 'project';
+  return `${safe}_${stamp}.ctext-project.json`;
+}
+
 export async function downloadProject(p: Project) {
-  download(await projectFile(p), `${p.title}.ctext-project.json`);
+  download(await projectFile(p), projectFileName(p.title));
 }
 
 export interface ImportResult {
@@ -148,6 +156,7 @@ export async function importProjectFile(json: string): Promise<ImportResult> {
   const project: Project = {
     ...base,
     rejected: Array.isArray(src.rejected) ? src.rejected : [],
+    ...(src.noteCell === 'full' || src.noteCell === 'half' ? { noteCell: src.noteCell } : {}),
     ...(exists ? { title: `${base.title}（匯入）` } : { id: String(src.id), createdAt: src.createdAt ?? base.createdAt }),
   };
   // chapter ids are always new: the same file may be imported twice
