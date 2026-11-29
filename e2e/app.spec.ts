@@ -207,8 +207,11 @@ test('toolbar note toggle and entity apply', async ({ page }) => {
   await page.click('.toolbar button:has-text("夾注")');
   expect(await exportText(page)).toContain('{{子丑}}寅');
   await selectText(page, '卯', '辰');
-  await page.locator('.inspector input[data-field="entityid"]').fill('123');
-  await page.click('.inspector button:has-text("套用")');
+  await page.click('.inspector button:has-text("標註 entity")');
+  await page.locator('.entity-card input[data-field="entityid"]').fill('123');
+  await page.click('.entity-card button:has-text("套用")');
+  await expect(page.locator('.entity-card')).toHaveCount(0);
+  await expect(page.locator('.inspector')).toContainText('#123');
   expect(await exportText(page)).toContain('<entity entityid="123" type="place">卯辰</entity>巳');
 });
 

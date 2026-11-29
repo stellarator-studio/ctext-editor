@@ -7,9 +7,12 @@
  *    page it closes. After any edit (split, merge, renumber, drag) mismatches
  *    are corrected automatically. Untouched consistent markers keep their raw.
  * 3. A scanbreak/scanskip dropped into another page takes that page's file id.
+ * 4. A dropped atom takes the span marks of where it lands (see atomMarks):
+ *    a page marker dragged out of an <entity> no longer belongs to it.
  */
 import type { Node as PMNode } from 'prosemirror-model';
 import { NodeSelection, Plugin, type Transaction } from 'prosemirror-state';
+import { normalizeAtomMarks } from './atomMarks';
 
 const PAGE_MARKERS = new Set(['pageStart', 'pageBoundary', 'pageEnd']);
 
@@ -89,6 +92,7 @@ export function pageGuard(): Plugin {
             changed = true;
           }
         }
+        if (normalizeAtomMarks(tr, state.selection.from)) changed = true;
       }
       return changed ? tr : null;
     },

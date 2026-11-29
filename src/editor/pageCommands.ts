@@ -1,6 +1,7 @@
 import type { Command } from 'prosemirror-state';
 import type { Node as PMNode } from 'prosemirror-model';
 import { schema } from '../core/schema';
+import { spanningMarks } from './atomMarks';
 
 /** The page (file, page) that contains document position `pos`. */
 export function pageAt(doc: PMNode, pos: number): { file: string; page: string } | null {
@@ -24,12 +25,12 @@ export function splitPageAt(pos?: number): Command {
     const cur = pageAt(state.doc, from);
     if (!cur) return false;
     const next = /^\d+$/.test(cur.page) ? String(Number(cur.page) + 1) : cur.page;
-    const node = schema.nodes.pageBoundary.create({
-      endFile: cur.file,
-      endPage: cur.page,
-      beginFile: cur.file,
-      beginPage: next,
-    });
+    const node = schema.nodes.pageBoundary.create(
+      { endFile: cur.file, endPage: cur.page, beginFile: cur.file, beginPage: next },
+      null,
+      // inside a note/entity the boundary joins it, so the span is not cut in two
+      spanningMarks(state.doc.resolve(from)),
+    );
     dispatch?.(state.tr.insert(from, node).scrollIntoView());
     return true;
   };

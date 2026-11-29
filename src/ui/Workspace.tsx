@@ -106,6 +106,7 @@ export function Workspace() {
         <button class="link" onClick={() => saveNow().then(() => openProject(null))} title="回到專案列表">
           ← 專案
         </button>
+        <img class="app-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
         <input class="title-input" value={p.title} onChange={(e) => updateProject({ title: (e.target as HTMLInputElement).value })} aria-label="專案標題" />
         <ChapterControls />
         <span class={`save-status ${saveStatus.value}`}>{SAVE_LABEL[saveStatus.value]}</span>

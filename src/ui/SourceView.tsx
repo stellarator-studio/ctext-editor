@@ -65,6 +65,7 @@ export function SourceView({ initial, onLeave }: { initial: string; onLeave: (te
     sourceSearch.value = {
       text: () => cm.state.doc.toString(),
       select: (from, to) => cm.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: 'center' }) }),
+      reveal: (pos) => cm.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'nearest', yMargin: 40 }) }),
       highlight: (ranges, current) => cm.dispatch({ effects: setFindHighlights.of({ ranges, current }) }),
       replace: (changes) => cm.dispatch({ changes, userEvent: 'input.replace' }),
     };

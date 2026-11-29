@@ -5,6 +5,7 @@ import type { Node as PMNode } from 'prosemirror-model';
 import type { Page } from './pageIndex';
 import { adjacentSpans } from './notes';
 import { leadingPageMarkers } from './schema';
+import { dateDiagnostics } from './dates';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -86,6 +87,8 @@ export function validate(doc: PMNode, pages: Page[]): Diagnostic[] {
       out.push({ from: pos, to: pos + block.nodeSize, severity: 'warning', message: `標題記號 ${stars} 應緊接在頁標記之後、<seq>／<scanbreak> 之前`, fix: 'headingStars' });
     }
   });
+
+  out.push(...dateDiagnostics(doc));
 
   const rank: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
   return out.sort((a, b) => a.from - b.from || rank[a.severity] - rank[b.severity]);

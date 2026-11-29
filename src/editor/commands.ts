@@ -8,6 +8,7 @@ import { MILESTONES, leadingPageMarkers, schema } from '../core/schema';
 import { addSpan, joinAdjacentAt, joinAllAdjacent, notePartAt, padNoteToOneLine } from '../core/notes';
 import type { Page } from '../core/pageIndex';
 import { pageAt } from './pageCommands';
+import { insertMarks } from './atomMarks';
 
 export type SpanMark = 'big' | 'note' | 'margin' | 'inverted' | 'circled';
 const SPAN_MARKS: SpanMark[] = ['big', 'note', 'margin', 'inverted', 'circled'];
@@ -34,7 +35,7 @@ function onlyMilestones(doc: PMNode, from: number, to: number): boolean {
   return ok;
 }
 
-/** Current block level at the cursor: 0 = paragraph, 1 = '*', 2 = '**'. */
+/** Current block level at the cursor: 0 = paragraph, n = '*' × n (1–4 in the toolbar). */
 export function blockLevel(state: EditorState): number {
   const p = state.selection.$from.parent;
   return p.type.name === 'heading' ? p.attrs.level : 0;
@@ -206,7 +207,7 @@ function fileHere(state: EditorState, pos = state.selection.from): string {
 export function insertScanBreakAt(pos?: number): Command {
   return (state, dispatch) => {
     const at = pos ?? state.selection.from;
-    const node = schema.nodes.scanBreak.create({ file: fileHere(state, at) });
+    const node = schema.nodes.scanBreak.create({ file: fileHere(state, at) }, null, insertMarks(state, at));
     dispatch?.(state.tr.insert(at, node).scrollIntoView());
     return true;
   };
@@ -215,7 +216,7 @@ export const insertScanBreak: Command = insertScanBreakAt();
 
 export function insertScanSkip(n: number): Command {
   return (state, dispatch) => {
-    const node = schema.nodes.scanSkip.create({ file: fileHere(state), y: String(n) });
+    const node = schema.nodes.scanSkip.create({ file: fileHere(state), y: String(n) }, null, insertMarks(state));
     dispatch?.(state.tr.insert(state.selection.from, node).scrollIntoView());
     return true;
   };

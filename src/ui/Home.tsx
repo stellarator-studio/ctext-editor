@@ -49,7 +49,14 @@ export function Home() {
   return (
     <main class="home">
       <header class="home-head">
-        <h1>cText Editor</h1>
+        <h1>
+          <img class="home-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
+          cText Editor{' '}
+          <span class="app-version" title={`版本 ${__APP_VERSION__}${__APP_VERSION_DATE__ ? `，${__APP_VERSION_DATE__}` : ''}（-dirty 表示含未提交的修改）`}>
+            {__APP_VERSION__}
+            {__APP_VERSION_DATE__ && `・${__APP_VERSION_DATE__}`}
+          </span>
+        </h1>
         <p class="muted">輔助 cText 電子化整理：貼上 cText 編輯框中的文字 → 對照原典逐頁校對 → 匯出貼回 cText。資料只存在這個瀏覽器中。</p>
         {!persistent && <p class="warn">此瀏覽器無法使用 IndexedDB（可能是私密視窗），關閉分頁後資料會遺失。請記得匯出專案檔。</p>}
       </header>
