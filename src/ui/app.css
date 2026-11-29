@@ -117,6 +117,8 @@ button[aria-pressed='true'] { background: var(--hover); border-color: var(--acce
 /* ------------------------------------------------------------------ workspace */
 .workspace { display: flex; flex-direction: column; height: 100%; }
 .topbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+.app-logo { width: 22px; height: 22px; flex: none; display: block; }
+.home-logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.35em; }
 .title-input { font-weight: 600; font-size: 1.05em; border-color: transparent; background: transparent; width: 16em; }
 .title-input:hover, .title-input:focus { border-color: var(--border); }
 .save-status { font-size: 12px; color: var(--muted); }

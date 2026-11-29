@@ -50,6 +50,7 @@ export function Home() {
     <main class="home">
       <header class="home-head">
         <h1>
+          <img class="home-logo" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
           cText Editor{' '}
           <span class="app-version" title={`版本 ${__APP_VERSION__}${__APP_VERSION_DATE__ ? `，${__APP_VERSION_DATE__}` : ''}（-dirty 表示含未提交的修改）`}>
             {__APP_VERSION__}
