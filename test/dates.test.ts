@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { toDoc } from '../src/core/toDoc';
 import { serialize } from '../src/core/serialize';
 import { dateDiagnostics, describeAttr, entitySpans, eraContextAt, findDateCandidates, parseChineseDate, parseChineseNumber, sexagenary } from '../src/core/dates';
@@ -152,8 +152,8 @@ it('new entity tags list attributes alphabetically, as cText does', () => {
 });
 
 describe.runIf(existsSync(resolve(SAMPLES, 'sea.txt')))('sea.txt dates', () => {
-  const doc = toDoc(readFileSync(resolve(SAMPLES, 'sea.txt'), 'utf8'));
   it('every date parses to its attributes and lints clean', () => {
+    const doc = toDoc(readFileSync(resolve(SAMPLES, 'sea.txt'), 'utf8'));
     const dates = entitySpans(doc).filter((s) => s.mark.attrs.type === 'date');
     expect(dates).toHaveLength(14);
     for (const s of dates) {
@@ -165,7 +165,8 @@ describe.runIf(existsSync(resolve(SAMPLES, 'sea.txt')))('sea.txt dates', () => {
 });
 
 describe.runIf(existsSync(resolve(SAMPLES, 'ching.txt')))('ching.txt dates (清史稿 高宗本紀)', () => {
-  const src = readFileSync(resolve(SAMPLES, 'ching.txt'), 'utf8');
+  let src = '';
+  beforeAll(() => { src = readFileSync(resolve(SAMPLES, 'ching.txt'), 'utf8'); });
   it('lint finds only the known slip: 十一月戊子 after a mention of 四十二年 is in year 43', () => {
     expect(dateDiagnostics(toDoc(src)).map((d) => d.message)).toEqual([expect.stringMatching(/十一月戊子.*year=42.*應為 year=43 month=11 day=25/)]);
   });

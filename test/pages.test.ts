@@ -203,7 +203,7 @@ describe('changes', () => {
 });
 
 const SAMPLES = resolve(import.meta.dirname, '../.work/requirement');
-describe.runIf(existsSync(resolve(SAMPLES, 'content.txt')))('local samples', () => {
+describe.runIf(['content.txt', 'sea.txt'].every((f) => existsSync(resolve(SAMPLES, f))))('local samples', () => {
   it('page index matches tag counts; no errors on real data', () => {
     for (const [f, n] of [['content.txt', 101], ['sea.txt', 46]] as const) {
       const doc = toDoc(readFileSync(resolve(SAMPLES, f), 'utf8'));
